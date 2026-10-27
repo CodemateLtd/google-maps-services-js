@@ -40,8 +40,8 @@ function encodeQueryComponent(value: unknown): string {
 
 /**
  * Builds a query string with the same output as `stringify` from
- * query-string 7.1.3 for the `separator` and `comma` array formats, so
- * request URLs and premium plan signatures don't change. Other array
+ * query-string 7.1.3 for the `separator`, `comma` and `none` array formats,
+ * so request URLs and premium plan signatures don't change. Other array
  * formats and the options in `unsupportedQueryOptions` throw a `TypeError`
  * instead of producing a different URL.
  */
@@ -52,8 +52,13 @@ function stringifyQuery(
 ): string {
   const options = queryStringOptions as Record<string, unknown>;
 
-  if (options.arrayFormat !== "separator" && options.arrayFormat !== "comma") {
-    throw new TypeError('arrayFormat must be "separator" or "comma"');
+  const arrayFormat = options.arrayFormat;
+  if (
+    arrayFormat !== "separator" &&
+    arrayFormat !== "comma" &&
+    arrayFormat !== "none"
+  ) {
+    throw new TypeError('arrayFormat must be "separator", "comma" or "none"');
   }
 
   const arraySeparator =
@@ -82,6 +87,20 @@ function stringifyQuery(
       // A bare empty key would leave a stray "&", so it adds nothing.
       if (encodedKey !== "") {
         parts.push(encodedKey);
+      }
+    } else if (Array.isArray(value) && arrayFormat === "none") {
+      // Each item becomes its own key, as in key=a&key=b. As with a null
+      // value, a key that adds nothing is left out.
+      const items = value
+        .filter((item) => item !== undefined)
+        .map((item) =>
+          item === null
+            ? encodedKey
+            : `${encodedKey}=${encodeQueryComponent(item)}`
+        )
+        .join("&");
+      if (items !== "") {
+        parts.push(items);
       }
     } else if (Array.isArray(value)) {
       const items = value

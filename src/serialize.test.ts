@@ -158,13 +158,33 @@ test("serializer joins arrays with commas for the comma format", () => {
   ).toBe("fields=name,geometry&x=a%2Cb");
 });
 
+test("serializer repeats the key for each item in the none format", () => {
+  expect(
+    serializer({}, "http://mock.url", { arrayFormat: "none" })({
+      placeId: ["a b", "c|d", "e,f"],
+      mixed: ["x", null, undefined, ""],
+      empty: [],
+      undef: [undefined],
+      z: "!",
+    })
+  ).toBe(
+    "mixed=x&mixed&mixed=&placeId=a%20b&placeId=c%7Cd&placeId=e%2Cf&z=%21"
+  );
+  expect(
+    serializer({}, "http://mock.url", { arrayFormat: "none" })({
+      "": [null],
+      a: 1,
+    })
+  ).toBe("a=1");
+});
+
 test("serializer rejects query string options it does not implement", () => {
   const params = { foo: ["a", "b"] };
 
   expect(() => serializer({}, "http://mock.url", {})(params)).toThrow(
     TypeError
   );
-  for (const arrayFormat of ["none", "bracket"]) {
+  for (const arrayFormat of ["bracket", "index"]) {
     expect(() =>
       serializer({}, "http://mock.url", { arrayFormat })(params)
     ).toThrow(TypeError);
